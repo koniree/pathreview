@@ -46,3 +46,24 @@ behavior without reverse-engineering the source.
   full stack running.
 - **Conclusion: a good fit.** In scope, well-bounded, and grounded in code I can
   read directly.
+
+## Week 8 — Reproduction & solution planning
+
+**Reproduction commit link:** https://github.com/koniree/pathreview/commit/a14d079
+
+**Reproduction summary:**
+Added `tests/unit/test_architecture_docs.py`, which asserts `docs/ARCHITECTURE.md`
+contains a "Hybrid Retrieval Scoring" subsection, the default `0.7`/`0.3` weights,
+a normalization mention, and `min_score`. All four assertions fail against the
+current doc (confirmed via direct read of the file, since a full pytest
+environment isn't set up locally), reproducing the gap described in the issue.
+
+**PLAN.md link:** https://github.com/koniree/pathreview/blob/docs/36-hybrid-retrieval-scoring-formula/PLAN.md
+
+**Walkthrough video (recommended):** (not recorded)
+
+**Blockers or open questions:**
+None currently. Local pytest environment isn't set up (no venv), so the
+reproduction test was verified by reading `docs/ARCHITECTURE.md` directly in
+Python rather than running `pytest`; will run it for real once `make setup`
+is done, before starting the Week 9 fix.
