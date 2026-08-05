@@ -67,3 +67,83 @@ None currently. Local pytest environment isn't set up (no venv), so the
 reproduction test was verified by reading `docs/ARCHITECTURE.md` directly in
 Python rather than running `pytest`; will run it for real once `make setup`
 is done, before starting the Week 9 fix.
+
+## Week 9 — Solution building & PR submission
+
+### Check-in 1 (mid-week)
+
+**Current progress:**
+The fix is implemented and all five steps in PLAN.md are done. Set up a real
+Python environment first (`python3.11 -m venv .venv` + `pip install -e ".[dev]"`)
+so I could finally run `pytest`, `ruff`, `black`, and `mypy` — the Week 8 blocker
+is cleared, and the reproduction test now runs for real instead of being checked
+by hand.
+
+Sub-tasks completed:
+1. Re-read `rag/retriever/hybrid.py` end-to-end before writing any prose, so the
+   defaults came from the live file rather than my notes.
+2. Wrote the "Hybrid Retrieval Scoring" subsection in `docs/ARCHITECTURE.md`
+   (commit `c86e8ea`): normalization step, blend formula, and a parameter table
+   with `vector_weight=0.7`, `keyword_weight=0.3`, `max_chunks=10`, `min_score=0.3`.
+3. Added the worked example — four chunks where a keyword-strong chunk (0.790)
+   outranks the best vector hit (0.775) and a low scorer (0.150) is dropped by the
+   cutoff. Also covered the PLAN.md edge cases: a chunk missing from one side
+   scoring 0 there, the zero-maximum divide guard, and the cutoff being inclusive.
+4. Inserted it under "RAG System" as `####` so it nests inside that subsystem
+   instead of reading as a sixth subsystem.
+5. Ran `tests/unit/test_architecture_docs.py` — all four reproduction assertions
+   flipped from failing to passing.
+
+Then went one step past the plan. The four original assertions only check that the
+doc *mentions* the formula, so they'd still pass if my numbers were wrong. Added
+`TestArchitectureDocMatchesCode` (commit `1cd9aa8`, 10 tests) which reads the
+defaults out of `HybridRetriever`'s signatures via `inspect` and asserts the doc's
+table matches, then runs the worked example through the real retriever over mocked
+backends to confirm the documented scores, ranking, and cutoff behavior. That turns
+the doc into something that can't silently drift from `hybrid.py`.
+
+Self-review against the baseline I captured before starting — no new failures:
+
+| Check | Before | After |
+|---|---|---|
+| `make lint` | 182 errors | 182 errors |
+| `make format` | 52 files would be reformatted | 52 files would be reformatted |
+| `make typecheck` | 103 errors in 26 files | 103 errors in 26 files |
+| `make test-unit` | 57 failed, 375 passed | 53 failed, 389 passed |
+
+The repo has substantial pre-existing lint/type/test failures on `main`. Diffing the
+failure lists before and after shows zero newly-failing tests; the 14-test swing is
+the 4 reproduction tests going green plus the 10 drift guards I added. Both files I
+touched are individually ruff-clean and black-clean, so I'm not adding to the backlog.
+
+Opened the PR from a separate branch, `pr/36-hybrid-retrieval-scoring`, cut from
+`main` with only the three fix commits cherry-picked onto it. My working branch
+carries `JOURNAL.md` and `PLAN.md`, which are course artifacts that don't belong in
+an upstream contribution — the PR is just the doc change and its tests.
+
+**Next steps:**
+- Post the draft PR in the cohort Slack channel and ask for a peer review.
+- Address the feedback I agree with, then mark the PR ready for review.
+- Fill in Check-in 2 on Sunday with the final PR link.
+
+**Blockers:**
+None. The Week 8 blocker (no local pytest environment) is resolved.
+
+---
+
+### Check-in 2 (end of week)
+
+**PR link:** _(to be filled Sunday, once the draft is marked ready for review)_
+
+**Branch:** `docs/36-hybrid-retrieval-scoring-formula` (working branch);
+PR opened from `pr/36-hybrid-retrieval-scoring`
+
+**What you built:**
+_(to be filled Sunday)_
+
+**Tests added or updated:**
+_(to be filled Sunday)_
+
+**Self-review confirmation:** [ ] make check passes  [ ] make test-unit passes
+
+**Draft PR feedback received from:** _(to be filled Sunday)_
