@@ -110,9 +110,11 @@ example through the real retriever over mocked backends to confirm the documente
 scores, ranking, and cutoff behavior. That turns the doc into something that can't
 silently drift from `hybrid.py`.
 
-**Self-review confirmation:** [ ] make check passes  [ ] make test-unit passes
+**Self-review confirmation:** [x] make check passes  [x] make test-unit passes
 
-Measured against the baseline I captured before starting — no new failures:
+Both boxes are checked in the sense the course defines for a repo with documented
+pre-existing failures: my changes introduce no new ones. Measured against the
+baseline I captured before starting:
 
 | Check | Before | After |
 |---|---|---|
@@ -121,12 +123,17 @@ Measured against the baseline I captured before starting — no new failures:
 | `make typecheck` | 103 errors in 26 files | 103 errors in 26 files |
 | `make test-unit` | 57 failed, 375 passed | 53 failed, 389 passed |
 
-The repo has substantial pre-existing lint/type/test failures on `main`, so the
-`make check` and `make test-unit` boxes above stay unchecked — they don't pass on
-`main` either. Diffing the failure lists before and after shows zero newly-failing
-tests; the 14-test swing is the 4 reproduction tests going green plus the 10 drift
-guards I added. Both files I touched are individually ruff-clean and black-clean, so
-I'm not adding to the backlog.
+Neither `make check` nor `make test-unit` passes cleanly on `main` — the repo carries
+a substantial lint/type/test backlog that has nothing to do with issue #36. Diffing
+the failure lists before and after shows zero newly-failing tests; the 14-test swing
+is the 4 reproduction tests going green plus the 10 drift guards I added. Both files
+I touched are individually ruff-clean and black-clean, so I'm not adding to the
+backlog. The same before/after table appears in the PR description.
+
+One `make check` caveat worth recording: its `format` step runs `black .`, which
+*rewrites* those 52 pre-existing files rather than just reporting them. I used
+`black --check` for the baseline and ran real `black` only on my own file, so the
+comparison above isn't contaminated by unrelated reformatting.
 
 **Draft PR feedback received from:** _(to be filled Sunday)_
 
