@@ -70,7 +70,7 @@ is done, before starting the Week 9 fix.
 
 ## Week 9 — Solution building & PR submission
 
-**PR link:** _(to be filled Sunday, once the draft is marked ready for review)_
+**PR link:** https://github.com/ascherj/pathreview/pull/930
 
 **Branch:** `docs/36-hybrid-retrieval-scoring-formula` (working branch);
 PR opened from `pr/36-hybrid-retrieval-scoring`
@@ -135,12 +135,173 @@ One `make check` caveat worth recording: its `format` step runs `black .`, which
 `black --check` for the baseline and ran real `black` only on my own file, so the
 comparison above isn't contaminated by unrelated reformatting.
 
-**Draft PR feedback received from:** _(to be filled Sunday)_
+**Draft PR feedback received from:** none — no peer or mentor review came in before
+I marked the PR ready for review.
 
 **Next steps:**
-- Post the draft PR in the cohort Slack channel and ask for a peer review.
-- Address the feedback I agree with, then mark the PR ready for review.
-- Fill in the PR link and reviewer above on Sunday.
+- Watch PR #930 for reviewer comments and respond within 48 hours per
+  `docs/CONTRIBUTING.md`.
+- Write the Week 10 reflection.
 
 **Blockers:**
 None. The Week 8 blocker (no local pytest environment) is resolved.
+
+## Week 10 — Iteration & reflection
+
+### Reviewer feedback
+
+**Feedback received:** [ ] Yes  [x] No — still awaiting review
+
+**Summary of feedback:**
+No review came in. PR #930 has been open since Week 9 with no comments, no
+requested changes, and no approvals. Two things explain this. First, the course
+noted that reviewer feedback isn't provided in the Summer 2026 cohort. Second,
+when I went looking for context on my own PR I found that issue #36 currently
+has 22 other open PRs against it from other students and one closed — every one
+of them documenting the same scoring formula in the same file. Nothing is being
+merged. That reframed what I was actually doing: this is a practice repository
+where the contribution workflow is real but the maintainer relationship is
+simulated. I also never got a peer review in Slack, which was my own miss — I
+had a working draft on Wednesday and simply didn't post it.
+
+**How you responded:**
+No changes to make in response to feedback, since none arrived. Rather than
+leave the week empty I reread my own PR as if I were the reviewer, and found one
+thing I'd flag: the PR title is `Pr/36 hybrid retrieval scoring`, which is
+GitHub's auto-generated title from the branch name, not the Conventional Commits
+format `docs/CONTRIBUTING.md` asks for. My three commit messages follow the
+convention; the PR title slipped past me because GitHub filled it in and I
+didn't overwrite it. Small, but it's exactly the kind of detail the contribution
+standards exist to catch, and I only noticed it by rereading my own work with a
+reviewer's eyes instead of an author's.
+
+---
+
+### Reflection
+
+**What was harder than you expected?**
+
+Trusting my own verification. The doc change itself took maybe an hour; being
+confident it was *correct* took far longer. The worked example is four chunks of
+arithmetic — normalize six raw scores, apply 0.7/0.3, compare against the
+cutoff — and there was no way to eyeball whether I'd gotten it right. Plausible
+numbers and correct numbers look identical on the page. I ended up writing tests
+that push the example's exact raw scores through the real `HybridRetriever` and
+assert the blended outputs (0.790 / 0.775 / 0.350), which is the only reason I
+actually believe the table.
+
+The other genuinely hard part was the environment, and it stayed hard for three
+weeks. I couldn't run the app at all — no Docker, no npm, no API key — so the
+Week 7 "app runs at localhost:5173" box never got checked. In Week 8 I wrote a
+reproduction test I couldn't execute, and "verified" it by reading
+`ARCHITECTURE.md` in a Python one-liner. That felt wrong at the time and it was:
+I was asserting a test failed without ever running it. Week 9 was when I finally
+built a venv and could run `pytest` for real, and the fix was mundane — the
+project needs Python 3.11 and my default `python3` is 3.14, so `make setup` was
+never going to work. Three weeks of a blocker that was one version pin.
+
+**What did you learn about working in a large codebase?**
+
+That "passing" is relative, and you have to measure before you touch anything.
+The first time I ran the checks I got 182 ruff errors, 103 mypy errors across 26
+files, 52 files black wanted to reformat, and 57 failing unit tests — on a clean
+checkout of `main`, before I'd written a line. On my own project that's a
+five-alarm fire. Here it's just the baseline, and my job was narrower than I
+assumed: leave it no worse. So I saved the before-numbers and the exact list of
+failing test IDs, then diffed the after-list to prove zero *new* failures. That
+diff-the-failure-lists habit is the single most transferable thing I picked up.
+
+I also learned that the tooling itself can bite you. `make check` runs `black .`,
+which doesn't report formatting problems — it rewrites files. Running it
+casually would have silently reformatted 52 files I never touched and buried my
+two-file change in a 54-file diff. I used `black --check` for measuring and ran
+real `black` only on my own file.
+
+And the thing I didn't expect: restraint is part of the work. Reading
+`hybrid.py` closely enough to document it meant I also found two real problems —
+`all_chunks = self._get_all_chunks(collection_name)` is assigned and never used,
+so every single `retrieve()` call fetches an entire collection and throws it
+away; and the comment at `vector_store.py:102` says distances are Euclidean
+while collections are created with `{"hnsw:space": "cosine"}`. On my own code I'd
+have just fixed both. In someone else's repo, on a docs-scoped issue, fixing
+them would have made my PR harder to review and mixed unrelated concerns. I
+wrote them up in the reviewer notes instead. The cosine/Euclidean contradiction
+did change my writing though — I described the vector score as `1 / (1 +
+distance)` and deliberately didn't name the metric, because naming it would mean
+picking a side in a contradiction I wasn't fixing.
+
+**How did AI tools help — and where did they fall short?**
+
+I leaned on AI heavily this module and should be straight about it: it did a lot
+of the drafting, and the honest division was that it produced volume while I
+made the judgment calls and did the verifying.
+
+Where it was genuinely strong: orienting fast in an unfamiliar repo — tracing
+`hybrid.py` to `vector_store.py` and `keyword_search.py` and telling me
+`HybridRetriever` has no callers anywhere; mechanical rigor like capturing
+baselines and diffing failure lists, which is tedious enough that I'd have
+eyeballed "57 before, 53 after, close enough" on my own; and matching the house
+style in `tests/unit/` without me having to study it.
+
+Where it fell short, concretely:
+
+- **It confidently worked from stale state.** Early in the Week 9 session it read
+  the repo and reported that PLAN.md didn't exist and there was no Week 8 journal
+  entry — both wrong; it had picked up an old checkout. It wasn't hedging. If I'd
+  taken that at face value I'd have rewritten work that already existed.
+- **It can't tell plausible from correct.** It produced a worked example that
+  looked completely reasonable. The numbers were only trustworthy after being run
+  through the actual retriever. Fluent output is not evidence.
+- **Judgment calls were mine.** Noticing that my branch would ship `JOURNAL.md`
+  and `PLAN.md` upstream, and deciding to cut a clean `pr/` branch instead, was a
+  contribution-etiquette question, not a technical one. Same with deciding *not*
+  to fix the dead `all_chunks` line.
+- **It initially left my self-review boxes inconsistent** — unchecked in
+  JOURNAL.md, checked in the PR body, with opposite reasoning in each. Resolving
+  that meant going back to the course rubric, which says "passes" means "no new
+  failures" in a repo with documented pre-existing ones. The source of truth was
+  a document, not the model.
+
+The pattern: AI compressed the searching and drafting, and expanded how much I
+needed to verify.
+
+**What would you do differently if you started over?**
+
+Set up the environment in Week 7 and refuse to move on until `pytest` actually
+runs. Everything downstream was distorted by not having it — a Week 8
+reproduction test I couldn't execute, a Week 7 checkbox left unchecked, and a
+Week 9 that had to absorb setup work that belonged three weeks earlier. The fix
+was `python3.11 -m venv .venv`.
+
+I'd also post the draft PR for peer review on Wednesday instead of treating it as
+the last item on the checklist. I had something reviewable mid-week and let the
+window close. That's the one deliverable I flatly didn't do, and it cost me the
+only outside perspective available.
+
+Smaller: I'd write the PR title myself rather than accepting GitHub's default,
+and I'd pick an issue with at least some chance of a real maintainer response. I
+chose #36 for good reasons — tiny blast radius, verifiable against source, no
+running app required — and those reasons held up. But 23 PRs deep on one issue,
+nobody was ever going to review mine.
+
+**What are you most proud of?**
+
+Realizing my own tests were too weak, and fixing it when nothing forced me to.
+
+The four assertions I wrote in Week 8 check that `ARCHITECTURE.md` contains the
+string "Hybrid Retrieval Scoring", the substrings "0.7" and "0.3", something
+matching "normaliz", and "min_score". Every one of them passes on a document
+where the formula is stated backwards. They test that I mentioned the right
+topics, not that I said anything true — and they'd have gone green, the issue
+would have closed, and the doc could have been quietly wrong.
+
+So I added `TestArchitectureDocMatchesCode`: it reads the defaults straight out
+of `HybridRetriever`'s signatures with `inspect` and asserts my parameter table
+states those same values, then runs the worked example through the real
+retriever over mocked backends to confirm the scores, ranking, cutoff, and
+normalization behavior I claimed. Change a default in `hybrid.py` without
+updating the doc and a test fails.
+
+That turns a paragraph of prose into something the test suite defends — which is
+the actual fix for a documentation issue, since the reason issue #36 existed at
+all is that a doc was allowed to drift from its code with nothing to catch it.
